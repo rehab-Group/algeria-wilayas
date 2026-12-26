@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نموذج طلب: الولاية والبلدية</title>
+<style>
+  body { font: 17px/1.6 system-ui, sans-serif; margin: 0; padding: 24px; color: #111214; background: #fff; }
+  form { max-width: 420px; margin: auto; display: grid; gap: 18px; }
+  label { display: grid; gap: 6px; font-weight: 600; }
+  select { font: inherit; padding: 12px; border: 1px solid #8a8c91; border-radius: 10px; background: #fff; color: inherit; }
+  select:focus-visible { outline: 3px solid #007566; outline-offset: 2px; }
+  select:disabled { background: #f3f2ef; color: #62646a; }
+  output { background: #f3f2ef; border-radius: 10px; padding: 12px 14px; }
+  output:empty { display: none; }
+</style>
+</head>
+<body>
+<form>
+  <label>الولاية <select id="wilaya" name="wilaya" required><option value="">اختر الولاية</option></select></label>
+  <label>البلدية <select id="commune" name="commune" required disabled><option value="">اختر البلدية</option></select></label>
+  <output id="note"></output>
+</form>
+<script type="module">
+  // Use '../data/' if you copied the whole repository to your server.
+  const base = 'https://cdn.jsdelivr.net/gh/rehab-Group/algeria-wilayas@1/data/'
+  const load = (file) => fetch(base + file).then((r) => { if (!r.ok) throw new Error(r.status); return r.json() })
+  const wilaya = document.querySelector('#wilaya')
+  const commune = document.querySelector('#commune')
+  const note = document.querySelector('#note')
+
+  try {
+    const [wilayas, communes] = await Promise.all([load('wilayas.json'), load('communes.json')])
+    for (const w of wilayas) wilaya.add(new Option(`${String(w.code).padStart(2, '0')} - ${w.name_ar}`, w.code))
+
+    wilaya.addEventListener('change', () => {
+      const chosen = wilayas.find((w) => w.code === Number(wilaya.value))
+      commune.length = 1
+      commune.disabled = !chosen
+      for (const c of communes) if (c.wilaya_code === chosen?.code) commune.add(new Option(c.name_ar, c.name_fr))
+      const former = chosen?.created === 2026 && wilayas.find((w) => w.code === chosen.former_wilaya_code)
+      note.textContent = former ? `ولاية جديدة. كانت تابعة لولاية ${former.name_ar}.` : ''
+    })
+  } catch {
+    note.textContent = 'تعذّر تحميل القائمة. أعد تحميل الصفحة.'
+  }
+</script>
+</body>
+</html>
